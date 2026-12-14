@@ -1,0 +1,32 @@
+{
+ "night_date": "2026-12-13",
+ "water_rate_per_gal": 0.012,
+ "premises": [
+  {
+   "name": "Boundary Cafe",
+   "baseline_gal": 10,
+   "hourly_gal": [
+    14,
+    14,
+    14,
+    14,
+    2,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Just-Under Gym",
+   "baseline_gal": 10,
+   "hourly_gal": [
+    9,
+    8,
+    9,
+    8,
+    9,
+    8,
+    8
+   ]
+  }
+ ]
+}

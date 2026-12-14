@@ -1,0 +1,45 @@
+{
+ "night_date": "2026-12-13",
+ "water_rate_per_gal": 0.012,
+ "premises": [
+  {
+   "name": "Cafe",
+   "baseline_gal": 8,
+   "hourly_gal": [
+    2,
+    1,
+    1,
+    0,
+    1,
+    2,
+    1
+   ]
+  },
+  {
+   "name": "Salon",
+   "baseline_gal": 6,
+   "hourly_gal": [
+    1,
+    0,
+    2,
+    0,
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "Gym",
+   "baseline_gal": 10,
+   "hourly_gal": [
+    2,
+    2,
+    1,
+    1,
+    2,
+    1,
+    1
+   ]
+  }
+ ]
+}
