@@ -1,0 +1,43 @@
+The cafe was closed for seven hours.
+
+The meter never stopped.
+
+186 gallons flowed while the doors were locked and nobody was inside. On a normal night
+this cafe uses 8 gallons while closed. That is 178 gallons nobody can explain — every
+single night.
+
+Most owners find a leak the expensive way: on the water bill, weeks later.
+
+So I built the AI Closed-Hours Leak Watcher.
+
+Every night it reads the hourly meter readings for the hours the premises is shut and
+compares them with that premises' own normal baseline. The maths decides. A leak flag
+needs two things: at least 50 gallons over baseline, and water flowing for at least four
+hours in a row. Continuous flow while closed is the signature. One spike is probably
+cleaning — and the workflow knows the difference.
+
+Last night's report:
+Cafe: 178 excess gallons, flowing all 7 closed hours. LEAK LIKELY.
+Gym: exactly 50 excess gallons, flowing all 7 hours. Small, continuous. LEAK LIKELY.
+Laundromat: 20 excess gallons in one short spike, then nothing. WATCH — not a leak alarm.
+Salon: 5 gallons against a baseline of 6. NORMAL. No false alarm.
+Bakery: 3 of 7 readings missing. The workflow refuses to judge and says so, instead of
+guessing.
+
+The AI only writes the owner's brief — what to check first, what to tell the plumber. It
+never changes a number and never claims to know where the leak is. Meter data cannot
+prove that, and this workflow does not pretend it can.
+
+The two flagged premises are losing 228 gallons every closed night. Left for a month,
+that is 6,840 gallons — $82.08 at this demo's water rate — poured straight down a drain
+nobody is watching.
+
+The US EPA estimates the average family wastes 9,400 gallons a year from household leaks,
+and nearly 900 billion gallons nationwide. Homes leak quietly. So do businesses — they
+just get a bigger bill for it.
+
+Want this watching your meter while you sleep?
+
+DM me "LEAK" and I'll show you how it works.
+
+#AIautomation #n8n #SmallBusiness #WaterLeak #CafeBusiness #AIAgents #Automation

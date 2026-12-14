@@ -1,0 +1,554 @@
+{
+ "id": "ClosedLeakW13",
+ "active": true,
+ "connections": {
+  "Nightly Schedule (06:15)": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Validate Batch",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Leak Check Webhook": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Validate Batch",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Validate Batch": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Normalise Readings",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Normalise Readings": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Compute Night Flow",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Compute Night Flow": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Route by Tier",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Flagged Premises": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "AI Owner Brief",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "AI Owner Brief": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Parse Owner Brief",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Parse Owner Brief": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Merge Briefs",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Merge Briefs": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Rank Premises",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Rank Premises": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Build Leak Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Build Leak Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Respond — Leak Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Respond — Leak Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Log Run Summary",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Route by Tier": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Flagged Premises",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 1,
+      "node": "Flagged Premises",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 1,
+      "node": "Merge Briefs",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 2,
+      "node": "Merge Briefs",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 2,
+      "node": "Merge Briefs",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Groq Chat Model": {
+   "ai_languageModel": [
+    [
+     {
+      "index": 0,
+      "node": "AI Owner Brief",
+      "type": "ai_languageModel"
+     }
+    ]
+   ]
+  }
+ },
+ "name": "AI Closed-Hours Leak Watcher",
+ "nodes": [
+  {
+   "id": "c17d3123-9d06-40c0-878d-dc2fd6f38fd0",
+   "name": "README Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "color": 4,
+    "content": "## AI Closed-Hours Leak Watcher (demo - 5 premises)\nThe cafe was closed for seven hours. The meter never stopped. Nightly (Schedule Trigger 06:15) or on a manual batch (Webhook POST /leak-check: {night_date, water_rate_per_gal, premises:[{name, baseline_gal, hourly_gal:[7 readings 23:00-06:00, null = missing]}]}), deterministic Code computes closed total, excess vs the premises' OWN baseline, longest run of hours above 5 gal/hr, missing count. LEAK_LIKELY needs BOTH excess >= 50 gal AND >= 4 consecutive flowing hours (continuous flow = leak signature; one spike is probably cleaning). WATCH: excess >= 20 or >= 3 flowing hours. >2 missing = INSUFFICIENT_DATA, never guessed, excluded from totals. AI (Groq) writes owner briefs ONLY for LEAK_LIKELY + WATCH - never changes a number, never diagnoses the source. Ranked report + gallons at stake. Nothing shut off, nobody messaged. Schedule runs use the demo batch until a real meter source is connected.",
+    "height": 360,
+    "width": 640
+   }
+  },
+  {
+   "id": "565d54a7-4d29-4cf8-80c2-05f84ffe970b",
+   "name": "Nightly Schedule (06:15)",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    300
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "15 6 * * *"
+      }
+     ]
+    }
+   },
+   "notes": "Nightly closed-hours leak check at 06:15, just after the 23:00-06:00 closed window ends. Runs the demo batch until a real meter source is connected."
+  },
+  {
+   "id": "a840bfee-cdf3-48fe-901a-e872cffe3f11",
+   "name": "Leak Check Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    520
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "options": {},
+    "path": "leak-check",
+    "responseMode": "responseNode"
+   },
+   "notes": "POST a premises batch here (JSON): {night_date: '2026-12-13', water_rate_per_gal: 0.012, premises: [{name: 'Cafe', baseline_gal: 8, hourly_gal: [28,26,27,25,27,26,27]}, ...]}. hourly_gal = 7 readings 23:00-06:00, null = missing.",
+   "webhookId": "c3f7a1d2-8b4e-4f6a-9d2c-5e8a7b6c4d31"
+  },
+  {
+   "id": "3364fd9a-f1d8-4326-8ecb-9ba73360a60a",
+   "name": "Validate Batch",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const body = $json.body || $json;\n// Schedule Trigger runs carry no batch: fall back to the demo batch so the\n// nightly run is runnable as-is. In live use this is where the real meter\n// readings would be loaded instead.\nconst DEMO_PREMISES = [\n  {name: 'Cafe', baseline_gal: 8, hourly_gal: [28, 26, 27, 25, 27, 26, 27]},\n  {name: 'Salon', baseline_gal: 6, hourly_gal: [1, 0, 2, 0, 1, 0, 1]},\n  {name: 'Laundromat', baseline_gal: 7, hourly_gal: [12, 10, 2, 1, 1, 0, 1]},\n  {name: 'Bakery', baseline_gal: 8, hourly_gal: [30, null, 29, null, 28, null, 27]},\n  {name: 'Gym', baseline_gal: 10, hourly_gal: [9, 8, 9, 8, 9, 8, 9]}\n];\nconst night_date = (body.night_date || '2026-12-13').toString().trim();\nconst water_rate_per_gal = (typeof body.water_rate_per_gal === 'number' && body.water_rate_per_gal > 0) ? body.water_rate_per_gal : 0.012;\nconst source = Array.isArray(body.premises) ? 'webhook' : 'schedule-demo';\nconst premises = Array.isArray(body.premises) ? body.premises : DEMO_PREMISES;\nif (!premises.length) throw new Error('Invalid batch: premises must be a non-empty array');\npremises.forEach(function(p, i) {\n  if (!p || !p.name || typeof p.name !== 'string') throw new Error('Invalid batch: premises #' + (i + 1) + ' needs a name');\n  if (typeof p.baseline_gal !== 'number') throw new Error('Invalid batch: ' + p.name + ' needs baseline_gal as a number');\n  if (!Array.isArray(p.hourly_gal) || p.hourly_gal.length !== 7) throw new Error('Invalid batch: ' + p.name + ' needs exactly 7 hourly_gal readings (23:00-06:00), null for missing');\n});\nreturn [{json: {night_date, water_rate_per_gal, source, premises}}];\n"
+   }
+  },
+  {
+   "id": "fc5ad2cd-968a-4f84-aa0f-2d0842f1de76",
+   "name": "Normalise Readings",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    480,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nconst premises = d.premises.map(function(p) {\n  const hourly = p.hourly_gal.map(function(v) {\n    return (typeof v === 'number' && isFinite(v) && v >= 0) ? v : null;\n  });\n  return {\n    name: p.name.toString().trim(),\n    baseline_gal: p.baseline_gal,\n    hourly_gal: hourly,\n    missing_readings: hourly.filter(function(v) { return v === null; }).length\n  };\n});\nreturn [{json: Object.assign({}, d, {premises})}];\n"
+   }
+  },
+  {
+   "id": "c3d7d5a5-2f2b-47b7-9437-97f105315e2c",
+   "name": "Compute Night Flow",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nfunction r2(n) { return Math.round(n * 100) / 100; }\n// Deterministic tiers. LEAK_LIKELY: excess >= 50 gal AND >= 4 consecutive\n// hours above 5 gal/hr (continuous flow while closed is the leak\n// signature; one spike is probably cleaning). WATCH: excess >= 20 OR\n// >= 3 consecutive flowing hours. > 2 missing readings =\n// INSUFFICIENT_DATA, never judged, excluded from totals even if the\n// partial readings look bad. One output item per premises for the Switch.\nreturn d.premises.map(function(p) {\n  let run = 0, longest = 0, partial = 0;\n  p.hourly_gal.forEach(function(v) {\n    if (v !== null) partial += v;\n    run = (v !== null && v > 5) ? run + 1 : 0;\n    if (run > longest) longest = run;\n  });\n  if (p.missing_readings > 2) {\n    return {json: Object.assign({}, p, {\n      closed_total_gal: null, partial_total_gal: partial,\n      excess_gal: null, longest_flowing_run: longest,\n      excess_cost_per_night: null, tier: 'INSUFFICIENT_DATA',\n      note: p.missing_readings + ' of 7 readings missing - refused to judge, excluded from totals. Staff check the meter.',\n      owner_brief: null, check_list: null\n    })};\n  }\n  const total = partial;\n  const excess = Math.max(total - p.baseline_gal, 0);\n  const tier = (excess >= 50 && longest >= 4) ? 'LEAK_LIKELY'\n    : ((excess >= 20 || longest >= 3) ? 'WATCH' : 'NORMAL');\n  return {json: Object.assign({}, p, {\n    closed_total_gal: total, partial_total_gal: partial,\n    excess_gal: excess, longest_flowing_run: longest,\n    excess_cost_per_night: r2(excess * d.water_rate_per_gal),\n    tier: tier, note: null, owner_brief: null, check_list: null\n  })};\n});\n"
+   }
+  },
+  {
+   "id": "f6a4bd6e-c14a-4e37-8bd8-e199573df7f7",
+   "name": "Route by Tier",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    960,
+    420
+   ],
+   "parameters": {
+    "mode": "rules",
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "71fcdb7a-42fd-49fd-b1ca-479039197245",
+          "leftValue": "={{ $json.tier }}",
+          "rightValue": "LEAK_LIKELY",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "LEAK_LIKELY"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "950165c8-0c5d-4597-b29b-562d60f2a207",
+          "leftValue": "={{ $json.tier }}",
+          "rightValue": "WATCH",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "WATCH"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "e7f2a8cb-36fd-4cc8-a47d-4f9810deb1e3",
+          "leftValue": "={{ $json.tier }}",
+          "rightValue": "NORMAL",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "NORMAL"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "0e4827df-e10f-43e4-800d-e4470d61bc3e",
+          "leftValue": "={{ $json.tier }}",
+          "rightValue": "INSUFFICIENT_DATA",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "INSUFFICIENT_DATA"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": true,
+     "fallbackOutputKey": "INSUFFICIENT_DATA"
+    }
+   }
+  },
+  {
+   "id": "ccb2b4f1-1158-422f-816b-6aafe5399250",
+   "name": "Flagged Premises",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    1200,
+    180
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 2,
+    "options": {}
+   }
+  },
+  {
+   "id": "55dee8ae-d34a-4e3e-b0d4-fb1de08b6a6c",
+   "name": "AI Owner Brief",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    1440,
+    180
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ '<context>You write a short owner brief for a small premises whose water meter flowed while it was closed overnight. The tier and every number were decided by deterministic code - you did NOT decide them and must never change or restate them differently.</context>' + '<task>Return ONLY one JSON object, no markdown, no fences, no commentary, with flat keys: name, owner_brief, check_list.</task>' + '<input>Premises: ' + $json.name + ' | Tier: ' + $json.tier + ' | Closed total: ' + $json.closed_total_gal + ' gal | Baseline: ' + $json.baseline_gal + ' gal | Excess: ' + $json.excess_gal + ' gal | Longest flowing run: ' + $json.longest_flowing_run + ' consecutive hours above 5 gal/hr | Excess cost per night: $' + $json.excess_cost_per_night + '</input>' + '<rules>name must be exactly the premises name given. owner_brief: under 55 words, what happened in plain language and what to tell a plumber. check_list: one line of generic things to check first (toilet cisterns, taps, water heater, visible pipework). Never diagnose where the leak is - meter data cannot prove toilet vs pipe vs tap. Never invent a number. Never promise savings.</rules>' }}",
+    "options": {
+     "systemMessage": "You write one short owner brief and check list per flagged premises. Return ONLY the JSON object - no markdown, no fences, no extra commentary."
+    }
+   }
+  },
+  {
+   "id": "cbd8f816-b278-4739-b9c9-531f8303b707",
+   "name": "Parse Owner Brief",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    180
+   ],
+   "parameters": {
+    "jsCode": "// AI Agent output {output: '<json>'} per flagged premises - recover the\n// brief and re-attach it to the computed premises (matched by name). All\n// numbers and the tier always come from Compute Night Flow, never the AI.\nconst computed = $('Compute Night Flow').all().map(function(i) { return i.json; });\nfunction textOf(raw) {\n  if (typeof raw === 'string') return raw.trim();\n  if (raw && typeof raw === 'object') return (raw.output || raw.text || raw.message || '').toString().trim();\n  return '';\n}\nlet raw = textOf($json.output);\nraw = raw.replace(/```json/gi, '').replace(/```/g, '').trim();\nlet parsed = null;\ntry { parsed = JSON.parse(raw); } catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { parsed = JSON.parse(m[0]); } catch (e2) { parsed = null; } }\n}\nconst name = parsed && parsed.name ? parsed.name.toString().trim() : null;\nconst base = computed.find(function(p) { return p.name === name; });\nif (!base) throw new Error('Owner brief parse failed: AI output did not name a computed premises: ' + raw.slice(0, 200));\nconst brief = parsed.owner_brief ? parsed.owner_brief.toString().trim() : '';\nconst checks = parsed.check_list ? parsed.check_list.toString().trim() : '';\nreturn {json: Object.assign({}, base, {\n  owner_brief: brief || (base.name + ': ' + base.excess_gal + ' excess gallons over baseline while closed, flowing ' + base.longest_flowing_run + ' hours in a row. Tier ' + base.tier + ' - check for a leak before the next closed night.'),\n  check_list: checks || 'Check toilet cisterns, taps left running, water heater and visible pipework; re-read the meter after closing.'\n})};\n",
+    "mode": "runOnceForEachItem"
+   }
+  },
+  {
+   "id": "92c89d92-e150-40a7-9007-9cbfbd807946",
+   "name": "Merge Briefs",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    1920,
+    420
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 3,
+    "options": {}
+   }
+  },
+  {
+   "id": "d54ded12-9534-4abc-86dd-5f68a7c9033e",
+   "name": "Rank Premises",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const meta = $('Validate Batch').first().json;\nfunction r2(n) { return Math.round(n * 100) / 100; }\n// Merge Briefs appends flagged (with AI briefs), NORMAL and\n// INSUFFICIENT_DATA branches. Dedupe by name, rank judged premises by\n// excess descending, INSUFFICIENT_DATA last (excluded from totals).\nconst seen = {};\nconst premises = [];\n$input.all().forEach(function(i) {\n  const p = i.json;\n  if (p && p.name && !seen[p.name]) { seen[p.name] = true; premises.push(p); }\n});\nif (!premises.length) throw new Error('Rank failed: no premises reached the report');\npremises.sort(function(a, b) {\n  if (a.excess_gal === null && b.excess_gal === null) return a.name.localeCompare(b.name);\n  if (a.excess_gal === null) return 1;\n  if (b.excess_gal === null) return -1;\n  return b.excess_gal - a.excess_gal;\n});\nlet rank = 0;\npremises.forEach(function(p) { p.rank = p.excess_gal === null ? null : ++rank; });\nconst leaks = premises.filter(function(p) { return p.tier === 'LEAK_LIKELY'; });\nconst at_stake_gal = leaks.reduce(function(s, p) { return s + p.excess_gal; }, 0);\nreturn [{json: {\n  night_date: meta.night_date,\n  water_rate_per_gal: meta.water_rate_per_gal,\n  source: meta.source,\n  premises: premises,\n  ranking: premises.map(function(p) { return p.name; }),\n  counts: {\n    leak_likely: leaks.length,\n    watch: premises.filter(function(p) { return p.tier === 'WATCH'; }).length,\n    normal: premises.filter(function(p) { return p.tier === 'NORMAL'; }).length,\n    insufficient_data: premises.filter(function(p) { return p.tier === 'INSUFFICIENT_DATA'; }).length\n  },\n  at_stake_gal_per_night: at_stake_gal,\n  at_stake_gal_30_nights: at_stake_gal * 30,\n  at_stake_cost_30_nights: r2(at_stake_gal * 30 * meta.water_rate_per_gal)\n}}];\n"
+   }
+  },
+  {
+   "id": "fd0757fd-0e33-42b2-bf84-c4eaa49296fb",
+   "name": "Build Leak Report",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2400,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nconst rows = d.premises.map(function(p) {\n  const total = p.closed_total_gal === null ? 'not judged (' + p.missing_readings + '/7 missing)' : p.closed_total_gal + ' gal';\n  const excess = p.excess_gal === null ? '-' : p.excess_gal + ' gal';\n  const brief = p.owner_brief ? '<br><em>' + p.owner_brief + '</em>' : (p.note ? '<br><em>' + p.note + '</em>' : '');\n  const checks = p.check_list ? '<br>Check first: ' + p.check_list : '';\n  return '<tr><td>' + (p.rank === null ? '-' : p.rank) + '</td><td>' + p.name + '</td><td>' + total + '</td><td>' + p.baseline_gal + ' gal</td><td>' + excess + '</td><td>' + p.longest_flowing_run + ' hrs</td><td>' + p.tier + '</td><td>' + brief + checks + '</td></tr>';\n}).join('');\nconst html = '<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Closed-Hours Leak Report - ' + d.night_date + '</title></head><body>'\n  + '<h1>Closed-Hours Leak Report</h1>'\n  + '<p>Night of ' + d.night_date + ' (closed 23:00-06:00) | LEAK_LIKELY: ' + d.counts.leak_likely + ' | WATCH: ' + d.counts.watch + ' | NORMAL: ' + d.counts.normal + ' | INSUFFICIENT_DATA: ' + d.counts.insufficient_data + '</p>'\n  + '<p><strong>At stake: ' + d.at_stake_gal_per_night + ' excess gallons every closed night</strong> - ' + d.at_stake_gal_30_nights + ' gallons / $' + d.at_stake_cost_30_nights.toFixed(2) + ' over 30 nights at $' + d.water_rate_per_gal + '/gal if nobody acts.</p>'\n  + '<table border=\"1\" cellpadding=\"6\"><tr><th>Rank</th><th>Premises</th><th>Closed total</th><th>Baseline</th><th>Excess</th><th>Longest flowing run</th><th>Tier</th><th>Owner brief</th></tr>' + rows + '</table>'\n  + '<p><small>Deterministic maths decides: LEAK_LIKELY needs excess &gt;= 50 gal AND flow above 5 gal/hr for &gt;= 4 consecutive closed hours; WATCH is excess &gt;= 20 gal or &gt;= 3 consecutive flowing hours; more than 2 missing readings = INSUFFICIENT_DATA, never guessed, excluded from totals. AI only writes the owner brief for LEAK_LIKELY + WATCH; it never changes a number and never diagnoses where a leak is. Nothing is shut off and nobody is messaged automatically.</small></p>'\n  + '</body></html>';\nreturn [{json: Object.assign({}, d, {report_html: html})}];\n"
+   }
+  },
+  {
+   "id": "cc350303-aeb7-4270-93fb-1bfcd156bc4a",
+   "name": "Respond — Leak Report",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    2640,
+    420
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "application/json; charset=utf-8"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "774bf36c-a4ca-408e-8ad1-a1afe9f5554d",
+   "name": "Log Run Summary",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2880,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nreturn [{json: {\n  logged: true,\n  night_date: d.night_date,\n  source: d.source,\n  counts: d.counts,\n  at_stake_gal_per_night: d.at_stake_gal_per_night,\n  at_stake_cost_30_nights: d.at_stake_cost_30_nights,\n  top_leak: d.premises.length && d.premises[0].excess_gal !== null ? (d.premises[0].name + ' ' + d.premises[0].excess_gal + ' gal ' + d.premises[0].tier) : 'none judged',\n  summary: 'Leak check ' + d.night_date + ': ' + d.counts.leak_likely + ' LEAK_LIKELY, ' + d.counts.watch + ' WATCH, ' + d.counts.normal + ' NORMAL, ' + d.counts.insufficient_data + ' INSUFFICIENT_DATA. At stake ' + d.at_stake_gal_per_night + ' gal/night.'\n}}];\n"
+   }
+  },
+  {
+   "id": "65106232-253a-4b5e-b08f-9e3b535c3917",
+   "name": "Groq Chat Model",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+   "typeVersion": 1,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "model": "openai/gpt-oss-120b",
+    "options": {
+     "temperature": 0.3,
+     "maxTokensToSample": 8000
+    }
+   },
+   "credentials": {
+    "groqApi": {
+     "id": "7JX1ltl0qs1xrSEY",
+     "name": "Groq account"
+    }
+   }
+  }
+ ],
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
